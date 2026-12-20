@@ -1,6 +1,6 @@
 # After War Gundam X — 한국어 보이스 클로닝 더빙 `process.md`
 
-> 최종 업데이트: `2026-12-20 19:40 KST`  
+> 최종 업데이트: `2026-12-20 20:58 KST`  
 > 이 문서는 작업 과정, 기술 스택, 트러블슈팅, 현재 진행 과제를 기록하며 작업 단계마다 자동으로 업데이트됩니다.
 
 ---
@@ -99,7 +99,7 @@ C:\Dub\
 | `RuntimeError: mat1/mat2 Float vs BFloat16` | `transformers 5.27`이 `Qwen2`를 `bfloat16`으로 기본 로드 | 모델 로드 직후 `cosyvoice.model.llm.llm.model.float()` 적용 (**해결**) |
 | **CosyVoice 3 v1 발음 붕괴 / 길이 폭주** | `inference_cross_lingual`은 일본어 `prompt_text`가 비어 있어 경계/종료 토큰 드리프트 발생 (예: `line_0034` 26.4s vs 4.08s) | **Whisper 일본어 원문 추출 + `inference_zero_shot` 전환 + 길이 검증 자동 재시도** 적용해 **v2 생성 완료** (폭주 대폭 감소: `line_0032` 9.8s→4.36s, `line_0035` 22.4s→2.40s, `line_0039` 21.6s→2.56s, `line_0045` 19.2s→2.36s) (**해결/청취 검증 대기**) |
 | Whisper 실행 시 `[WinError 2]` | WinGet으로 설치한 `ffmpeg.exe`가 현재 셸 `PATH`에 미반영 | `transcribe_refs.py`에서 `ffmpeg` 경로 자동 탐색 + `soundfile`로 16kHz 직접 로딩 (**해결**) |
-| `EP13~EP39` 다운로드 중 중단 | YouTube `Sign in to confirm you're not a bot` 제한 발생 (`EP01`~`EP12`, **5.62 GiB** 완료) | 재점검 결과 봇 체크 해제됨 — `EP06`/`EP12` 한글 SRT 및 `EP13` 완료, `EP14`~`EP39` 순차 다운로드 진행 중 (**진행 중**) |
+| `EP13~EP39` 다운로드 중 중단 | YouTube `Sign in to confirm you're not a bot` 제한 발생 (`EP01`~`EP12`, **5.62 GiB** 완료) | 재점검 결과 봇 체크 해제됨 — **전 39화 영상(19.04 GB / 17.73 GiB) + 한국어 자막 39개(817.5 KB) 다운로드 완료** (`EP14~17, 21, 24, 31, 36` 일시적 오디오 403은 별도 취득 후 무손실 병합, `EP25`는 Opus→AAC 192k 병합) (**해결**) |
 | **GPT-SoVITS 샘플 부재** | `numpy<2.0`, `transformers<5` 요구로 CosyVoice 3 venv와 충돌 + 사전학습 모델 미설치 | `C:\Dub\_engines\GPT-SoVITS\.venv` 별도 분리 설치 및 `pretrained_models.zip` (4.24 GB) 다운로드 완료 (**해결**) |
 | **SoVITS 보코더 ~51s 병목 (Blackwell `sm_120`)** | `api_v2.py` 기본 `use_cuda_graph: true` (`torch_static_cuda_graph`)가 RTX 5060(`torch 2.11+cu128`, cuDNN 9.19)에서 후속 eager `vits_model.decode()`를 호출마다 41~101s 지연 | `synthesize_episode_gsv.py` `/tts` payload에 `use_cuda_graph: false`, `parallel_infer: true`, `split_bucket: true` 적용 (`is_half: true` 유지) → SoVITS **51~85s → 0.04~0.58s (100x+ 가속)**, 전체 254줄 **3분 31초** 완료 (**해결**) |
 | **데모 MP4 영상 길이 +3.2~3.4s 초과** | `mix_dub.py`에서 `-ss`를 `-i` 앞에 두고 `-t`와 키프레임 시크 조합 사용 (`demo_01` 37.91s vs 34.50s, `demo_02` 34.20s vs 31.00s, `demo_03` 34.91s vs 31.50s) | 본편(`offset_sec=0`, `-c:v copy`)은 영향 없음 (**EP01 본편 A/V 오차 0.0005s**). 데모 컷용 `mix_dub.py` 개선 과제 등록 (**추후 개선**) |
@@ -152,5 +152,5 @@ C:\Dub\
     4. `cluster_speakers.py`: 재실행 시 `list.txt` 중복 append/카운트 누적 방지(멱등화), `best_ref.wav` 품질 기반 선택
     5. `train_gptsovits.py`: `sorted(glob(...))[-1]` 대신 epoch 숫자 기준 정렬(`e8` vs `e12` 방지), `s1_train`도 기존 `.ckpt` 스킵
     6. 레거시 정리: 미사용 `src/tts/run_cosyvoice3.py`, `src/tts/run_gptsovits.py` 아카이브/삭제 검토
-- [ ] **진행 중:** `EP14`~`EP39` 오리지널 전편 보관용 다운로드 (`EP01`~`EP13` + `EP06`/`EP12` SRT 완료, 봇 체크 해제; `EP14~17`, `EP21` 오디오 403 재시도 예정)
+- [x] **전편 보관용 다운로드 완료 (`Original/EP01~EP39/`):** 영상 **39/39** (**19.04 GB** / **17.73 GiB**) + 공식 한국어 SRT **39/39** (**817.5 KB**), 봇 체크 없음 (`EP22` 1080p AV1+AAC 확인, `EP03`/`EP05` 기존 잔여 `.part` 파일은 미수정 유지)
 - [ ] **다음:** 1화 검수 완료 후 `https://github.com/choichi5/Dub_project.git` 소스코드 푸시 (사용자 승인 후 실행)
