@@ -1,0 +1,19 @@
+# Large media & generated outputs
+Original/
+Dub/
+models/
+
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Credentials / cookies (never commit!)
+cookies.txt
+*.cookies
+.env
